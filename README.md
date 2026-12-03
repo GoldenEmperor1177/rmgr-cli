@@ -41,7 +41,7 @@ rmgr calendar --from 2027-01-01 --to 2027-01-31
 - `RMGR_SERVER` and `RMGR_TOKEN` override the saved server and sign-in.
 - An agent signs in like a person: it shows you the link and code, you approve it, and it acts as you.
 
-## Build
+## Build (maintainers)
 
 Needs Go 1.24 or newer.
 
@@ -50,3 +50,7 @@ go build -o rmgr .
 ```
 
 Releases are built by GitHub Actions when a `v*` tag is pushed.
+
+## Licence
+
+All rights reserved. The code is public to read, and the releases may be used as a client for Resource Manager, but it may not be copied, modified, redistributed or reused. See [LICENSE](LICENSE).
