@@ -167,6 +167,9 @@ func printMembers(d *projectDetail) {
 }
 
 func cmdProject(ctx *context, args []string) error {
+	if len(args) > 0 && (args[0] == "new" || args[0] == "rename" || args[0] == "rm") {
+		return projectAction(ctx, args[0], args[1:])
+	}
 	d, done, err := loadProject(ctx, args, commands["project"].usage)
 	if done || err != nil {
 		return err
@@ -267,6 +270,9 @@ func cmdHistory(ctx *context, args []string) error {
 }
 
 func cmdBoard(ctx *context, args []string) error {
+	if len(args) > 0 && args[0] == "rm" {
+		return boardItem(ctx, "rm", args[1:])
+	}
 	p, err := parseFlags(args, nil, nil)
 	if err != nil {
 		return err
@@ -543,11 +549,8 @@ func cmdNotes(ctx *context, args []string) error {
 	return nil
 }
 
-func cmdNote(ctx *context, args []string) error {
-	if len(args) != 1 {
-		return errors.New("usage: rmgr note ID")
-	}
-	id, err := positiveID(args[0])
+func showNote(ctx *context, ref string) error {
+	id, err := positiveID(ref)
 	if err != nil {
 		return err
 	}

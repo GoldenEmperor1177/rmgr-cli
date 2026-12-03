@@ -28,16 +28,27 @@ A sign-in lasts 90 days and renews whenever it is used. `rmgr sessions` lists yo
 ```sh
 rmgr dashboard
 rmgr project website
+rmgr point done website 3
+rmgr task add website "Write the launch copy" --due 2027-01-20
+rmgr say website "Copy is in review"
 rmgr chat website --follow
-rmgr calendar --from 2027-01-01 --to 2027-01-31
+rmgr remind "Send the invoice" --due 2027-01-31
+rmgr note edit 4
 ```
 
-`rmgr help` lists every command. A project can be named by its id or by a unique part of its name.
+`rmgr help` lists every command; the Docs page in Resource Manager shows the ones your account can use. Your permissions are the same as in the web app: agents work on their own projects, project admins manage their projects, and the platform admin manages users and projects.
+
+- A project can be named by its id or a unique part of its name.
+- A point by its number in `rmgr points P` or part of its title.
+- A person by id, email or part of their name.
+- Anything that deletes asks first; `--yes` skips the question.
+- Passwords are only ever typed at a hidden prompt, never given as arguments.
 
 ## For scripts and AI agents
 
 - `--json` prints the server's JSON instead of tables.
 - Exit codes: `0` ok, `1` error, `2` not signed in, `3` not allowed, `4` not found.
+- `--yes` skips confirmations; `rmgr note edit ID --from -` reads the note from standard input.
 - `RMGR_SERVER` and `RMGR_TOKEN` override the saved server and sign-in.
 - An agent signs in like a person: it shows you the link and code, you approve it, and it acts as you.
 

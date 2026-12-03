@@ -38,22 +38,32 @@ func init() {
 		"version":   {"version", cmdVersion},
 		"dashboard": {"dashboard", cmdDashboard},
 		"projects":  {"projects", cmdProjects},
-		"project":   {"project P", cmdProject},
+		"project":   {"project P | project new \"name\" | project rename P \"name\" | project rm P", cmdProject},
+		"point":     {"point done|undo|rm P POINT | point add P \"name\" --share N [--due DATE] | point edit P POINT [--name] [--share] [--due|--no-due] | point move P POINT --to N", cmdPoint},
+		"task":      {"task add P \"text\" [--due DATE] | task done|undo|rm P ID", cmdTask},
+		"goal":      {"goal add P \"text\" [--due DATE] | goal done|undo P ID", cmdGoal},
+		"notice":    {"notice add P \"text\"", cmdNotice},
+		"say":       {"say P \"message\"", cmdSay},
+		"member":    {"member add|rm P USER", cmdMember},
+		"admin":     {"admin set|unset P USER", cmdAdmin},
+		"remind":    {"remind \"title\" --due DATE [--desc TEXT] [--org]", cmdRemind},
+		"reminder":  {"reminder edit ID [--title] [--desc] [--due] [--org] | reminder done|undo|rm ID [--org]", cmdReminder},
+		"user":      {"user add EMAIL --name \"...\" | user edit USER [--name] [--email] [--password] | user disable|enable|rm USER", cmdUser},
 		"points":    {"points P", cmdPoints},
 		"members":   {"members P", cmdMembers},
 		"history":   {"history P [-n 100] [--before ID]", cmdHistory},
-		"board":     {"board P [notice|task|goal]", cmdBoard},
+		"board":     {"board P [notice|task|goal] | board rm P ID", cmdBoard},
 		"chat":      {"chat P [-n 50] [--before ID] [--follow]", cmdChat},
 		"calendar":  {"calendar [--from DATE] [--to DATE] [--org]", cmdCalendar},
 		"reminders": {"reminders [--org]", cmdReminders},
 		"notes":     {"notes", cmdNotes},
-		"note":      {"note ID", cmdNote},
+		"note":      {"note ID | note new [\"title\"] | note edit ID [--from FILE|-] | note rename ID \"title\" | note move ID --to N | note rm ID", cmdNote},
 		"users":     {"users", cmdUsers},
 		"people":    {"people [search]", cmdPeople},
 	}
 }
 
-var order = []string{"login", "logout", "whoami", "sessions", "update", "version", "dashboard", "projects", "project", "points", "members", "history", "board", "chat", "calendar", "reminders", "notes", "note", "people", "users"}
+var order = []string{"login", "logout", "whoami", "sessions", "update", "version", "dashboard", "projects", "project", "points", "point", "members", "member", "admin", "history", "board", "task", "goal", "notice", "chat", "say", "calendar", "reminders", "remind", "reminder", "notes", "note", "people", "users", "user"}
 
 func usage() {
 	fmt.Print("rmgr: the Resource Manager command line\n\nUsage: rmgr COMMAND [arguments] [--json]\n\n")
@@ -61,7 +71,9 @@ func usage() {
 		fmt.Printf("  rmgr %s\n", commands[name].usage)
 	}
 	fmt.Println(`
-P is a project id or a unique part of its name. Dates are YYYY-MM-DD.
+P is a project id or a unique part of its name. POINT is its number in "rmgr points P" or part of its title.
+USER is an id, an email or a unique part of a name. Dates are YYYY-MM-DD.
+Deleting asks first; --yes skips the question. Passwords are only ever typed at a hidden prompt.
 --json prints exact JSON. Exit codes: 0 ok, 1 error, 2 not signed in, 3 not allowed, 4 not found.
 RMGR_SERVER and RMGR_TOKEN override the saved server and sign-in.`)
 }
