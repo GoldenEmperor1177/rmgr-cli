@@ -88,7 +88,7 @@ func projectMembers(ctx *context, projectID int) ([]person, error) {
 	if err := ctx.call("GET", fmt.Sprintf("/api/v1/projects/%d", projectID), nil, &d); err != nil {
 		return nil, err
 	}
-	// Emails come from the people list, which only project admins and the platform admin may read.
+	// Emails come from the people list, which only project managers and the platform admin may read.
 	emails := map[int]string{}
 	var people struct{ People []person }
 	if ctx.call("GET", "/api/v1/people", nil, &people) == nil {
@@ -196,7 +196,7 @@ func cmdPoint(ctx *context, args []string) error {
 	return err
 }
 
-// Board items: tasks for every member; notices and goals for project admins.
+// Board items: tasks for every member; notices and goals for project managers.
 func boardAdd(ctx *context, kind string, args []string) error {
 	p, err := parseFlags(args, []string{"due"}, nil)
 	if err != nil {
@@ -343,7 +343,7 @@ func cmdMember(ctx *context, args []string) error {
 }
 
 func cmdAdmin(ctx *context, args []string) error {
-	usage := commands["admin"].usage
+	usage := commands["manager"].usage
 	verb, rest, err := subcommand(args, usage, "set", "unset")
 	if err != nil {
 		return err
@@ -368,8 +368,8 @@ func cmdAdmin(ctx *context, args []string) error {
 		return err
 	}
 	question := map[string]string{
-		"set":   fmt.Sprintf("Make %s a project admin? They can manage everything on this project except deleting it.", who.Name),
-		"unset": fmt.Sprintf("Remove %s as project admin?", who.Name),
+		"set":   fmt.Sprintf("Make %s the project manager? They manage everything on this project except deleting it, and replace any current manager.", who.Name),
+		"unset": fmt.Sprintf("Remove %s as project manager?", who.Name),
 	}[verb]
 	if err := confirm(p, question); err != nil {
 		return err
@@ -377,7 +377,7 @@ func cmdAdmin(ctx *context, args []string) error {
 	if err := ctx.call("PATCH", fmt.Sprintf("/api/v1/projects/%d/members/%d", projectID, who.ID), map[string]bool{"projectAdmin": verb == "set"}, nil); err != nil {
 		return err
 	}
-	report(ctx, map[string]string{"set": who.Name + " is now a project admin.", "unset": who.Name + " is no longer a project admin."}[verb], nil)
+	report(ctx, map[string]string{"set": who.Name + " is now the project manager.", "unset": who.Name + " is no longer the project manager."}[verb], nil)
 	return nil
 }
 

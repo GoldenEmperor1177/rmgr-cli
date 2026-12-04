@@ -1,6 +1,6 @@
 # rmgr
 
-The command-line client for Resource Manager, for Linux and WSL. It does what the web app does, with the same permissions: agents see their own projects, project admins manage their projects, and the platform admin manages everything.
+The command-line client for Resource Manager, for Linux and WSL. It does what the web app does, with the same permissions: agents see their own projects, project managers manage their projects, and the platform admin manages everything.
 
 ## Install
 
@@ -36,7 +36,7 @@ rmgr remind "Send the invoice" --due 2027-01-31 --at 10:30
 rmgr note edit 4
 ```
 
-`rmgr help` lists every command; the Docs page in Resource Manager shows the ones your account can use. Your permissions are the same as in the web app: agents work on their own projects, project admins manage their projects, and the platform admin manages users and projects.
+`rmgr help` lists every command; the Docs page in Resource Manager shows the ones your account can use. Your permissions are the same as in the web app: agents work on their own projects, project managers manage their projects, and the platform admin manages users and projects.
 
 - A project can be named by its id or a unique part of its name.
 - A point by its number in `rmgr points P` or part of its title.

@@ -157,7 +157,7 @@ func cmdWhoami(ctx *context, args []string) error {
 	}
 	role := roleName(me.User.Role)
 	if me.User.Role == "agent" && me.ProjectAdmin {
-		role += ", project admin"
+		role += ", project manager"
 	}
 	fmt.Printf("%s <%s>\nRole    %s\nServer  %s\n", me.User.Name, me.User.Email, role, ctx.server)
 	return nil

@@ -45,7 +45,8 @@ func init() {
 		"notice":    {"notice add P \"text\"", cmdNotice},
 		"say":       {"say P \"message\"", cmdSay},
 		"member":    {"member add|rm P USER", cmdMember},
-		"admin":     {"admin set|unset P USER", cmdAdmin},
+		"manager":   {"manager set|unset P USER", cmdAdmin},
+		"admin":     {"admin set|unset P USER (same as manager)", cmdAdmin},
 		"remind":    {"remind \"title\" --due DATE [--at HH:MM] [--desc TEXT] [--org [--to everyone|USER,USER]]", cmdRemind},
 		"reminder":  {"reminder edit ID [--title] [--desc] [--due] [--at HH:MM|--all-day] [--org [--to everyone|USER,USER]] | reminder done|undo|rm ID [--org]", cmdReminder},
 		"user":      {"user add EMAIL --name \"...\" [--role subadmin] | user edit USER [--name] [--email] [--role agent|subadmin] [--password] | user disable|enable|rm USER", cmdUser},
@@ -65,7 +66,7 @@ func init() {
 	}
 }
 
-var order = []string{"login", "logout", "whoami", "sessions", "update", "version", "dashboard", "projects", "project", "points", "point", "members", "member", "admin", "history", "board", "task", "goal", "notice", "chat", "say", "calendar", "reminders", "remind", "reminder", "todos", "todo", "notes", "note", "people", "users", "user"}
+var order = []string{"login", "logout", "whoami", "sessions", "update", "version", "dashboard", "projects", "project", "points", "point", "members", "member", "manager", "history", "board", "task", "goal", "notice", "chat", "say", "calendar", "reminders", "remind", "reminder", "todos", "todo", "notes", "note", "people", "users", "user"}
 
 func usage() {
 	fmt.Print("rmgr: the Resource Manager command line\n\nUsage: rmgr COMMAND [arguments] [--json]\n\n")

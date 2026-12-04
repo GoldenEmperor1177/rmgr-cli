@@ -185,7 +185,7 @@ func printMembers(d *projectDetail) {
 	for _, m := range d.Members {
 		role := ""
 		if m.ProjectAdmin {
-			role = "project admin"
+			role = "project manager"
 		}
 		t.row(m.ID, m.Name, role)
 	}
