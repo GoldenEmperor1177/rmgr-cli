@@ -52,8 +52,15 @@ func cmdTodos(ctx *context, args []string) error {
 	return nil
 }
 
-// assigneeID finds the one person an organization to-do is for.
+// assigneeID finds the one person an organization to-do is for; "me" is the signed-in person.
 func assigneeID(ctx *context, ref string) (int, error) {
+	if ref == "me" || ref == "myself" {
+		var me struct{ User user }
+		if err := ctx.call("GET", "/api/v1/me", nil, &me); err != nil {
+			return 0, err
+		}
+		return me.User.ID, nil
+	}
 	var out struct{ People []person }
 	if err := ctx.call("GET", "/api/v1/people?audience=1", nil, &out); err != nil {
 		return 0, err

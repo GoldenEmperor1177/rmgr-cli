@@ -57,7 +57,7 @@ func init() {
 		"calendar":  {"calendar [--from DATE] [--to DATE] [--org]", cmdCalendar},
 		"reminders": {"reminders [--org]", cmdReminders},
 		"todos":     {"todos [--org]", cmdTodos},
-		"todo":      {"todo add \"title\" [--due DATE] [--at HH:MM] [--notes TEXT] [--org --for USER] | todo edit ID [--title] [--notes] [--due] [--at] [--no-date] [--org [--for USER]] | todo done|undo|rm ID [--org]", cmdTodo},
+		"todo":      {"todo add \"title\" [--due DATE] [--at HH:MM] [--notes TEXT] [--org --for USER|me] | todo edit ID [--title] [--notes] [--due] [--at] [--no-date] [--org [--for USER]] | todo done|undo|rm ID [--org]", cmdTodo},
 		"notes":     {"notes", cmdNotes},
 		"note":      {"note ID | note new [\"title\"] | note edit ID [--from FILE|-] | note rename ID \"title\" | note move ID --to N | note rm ID", cmdNote},
 		"users":     {"users", cmdUsers},
