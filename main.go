@@ -56,6 +56,8 @@ func init() {
 		"chat":      {"chat P [-n 50] [--before ID] [--follow]", cmdChat},
 		"calendar":  {"calendar [--from DATE] [--to DATE] [--org]", cmdCalendar},
 		"reminders": {"reminders [--org]", cmdReminders},
+		"todos":     {"todos [--org]", cmdTodos},
+		"todo":      {"todo add \"title\" [--due DATE] [--at HH:MM] [--notes TEXT] [--org --for USER] | todo edit ID [--title] [--notes] [--due] [--at] [--no-date] [--org [--for USER]] | todo done|undo|rm ID [--org]", cmdTodo},
 		"notes":     {"notes", cmdNotes},
 		"note":      {"note ID | note new [\"title\"] | note edit ID [--from FILE|-] | note rename ID \"title\" | note move ID --to N | note rm ID", cmdNote},
 		"users":     {"users", cmdUsers},
@@ -63,7 +65,7 @@ func init() {
 	}
 }
 
-var order = []string{"login", "logout", "whoami", "sessions", "update", "version", "dashboard", "projects", "project", "points", "point", "members", "member", "admin", "history", "board", "task", "goal", "notice", "chat", "say", "calendar", "reminders", "remind", "reminder", "notes", "note", "people", "users", "user"}
+var order = []string{"login", "logout", "whoami", "sessions", "update", "version", "dashboard", "projects", "project", "points", "point", "members", "member", "admin", "history", "board", "task", "goal", "notice", "chat", "say", "calendar", "reminders", "remind", "reminder", "todos", "todo", "notes", "note", "people", "users", "user"}
 
 func usage() {
 	fmt.Print("rmgr: the Resource Manager command line\n\nUsage: rmgr COMMAND [arguments] [--json]\n\n")
