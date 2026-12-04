@@ -461,9 +461,9 @@ func cmdCalendar(ctx *context, args []string) error {
 	var out struct {
 		From, To string
 		Entries  []struct {
-			Kind, Title, Due, Project string
-			ID                        int
-			Done                      int
+			Kind, Title, Due, Project, Time string
+			ID                              int
+			Done                            int
 		}
 	}
 	if done, err := ctx.get("/api/v1/calendar?"+q.Encode(), &out); done || err != nil {
@@ -474,13 +474,13 @@ func cmdCalendar(ctx *context, args []string) error {
 		fmt.Println("Nothing dated in this range.")
 		return nil
 	}
-	t := newTable("DATE", "", "KIND", "TITLE", "PROJECT")
+	t := newTable("DATE", "TIME", "", "KIND", "TITLE", "PROJECT")
 	for _, e := range out.Entries {
 		mark := "[ ]"
 		if e.Done != 0 {
 			mark = "[x]"
 		}
-		t.row(e.Due, mark, e.Kind, e.Title, orDash(e.Project))
+		t.row(e.Due, orDash(e.Time), mark, e.Kind, e.Title, orDash(e.Project))
 	}
 	t.print()
 	return nil
@@ -500,9 +500,9 @@ func cmdReminders(ctx *context, args []string) error {
 	}
 	var out struct {
 		Reminders []struct {
-			ID                      int
-			Title, Description, Due string
-			Done                    bool
+			ID                            int
+			Title, Description, Due, Time string
+			Done                          bool
 		}
 	}
 	if done, err := ctx.get(path, &out); done || err != nil {
@@ -512,13 +512,13 @@ func cmdReminders(ctx *context, args []string) error {
 		fmt.Println("No reminders.")
 		return nil
 	}
-	t := newTable("ID", "", "DUE", "TITLE", "NOTE")
+	t := newTable("ID", "", "DUE", "TIME", "TITLE", "NOTE")
 	for _, r := range out.Reminders {
 		mark := "[ ]"
 		if r.Done {
 			mark = "[x]"
 		}
-		t.row(r.ID, mark, orDash(r.Due), r.Title, r.Description)
+		t.row(r.ID, mark, orDash(r.Due), orDash(r.Time), r.Title, r.Description)
 	}
 	t.print()
 	return nil

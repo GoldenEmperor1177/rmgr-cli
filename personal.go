@@ -20,7 +20,7 @@ func scopeQuery(p *parsed) string {
 }
 
 func cmdRemind(ctx *context, args []string) error {
-	p, err := parseFlags(args, []string{"desc", "due"}, []string{"org"})
+	p, err := parseFlags(args, []string{"desc", "due", "at"}, []string{"org"})
 	if err != nil {
 		return err
 	}
@@ -35,7 +35,7 @@ func cmdRemind(ctx *context, args []string) error {
 		scope = "org"
 	}
 	var out struct{ ID int }
-	body := map[string]string{"title": p.args[0], "description": p.values["desc"], "due": p.values["due"], "scope": scope}
+	body := map[string]string{"title": p.args[0], "description": p.values["desc"], "due": p.values["due"], "time": p.values["at"], "scope": scope}
 	if err := ctx.call("POST", "/api/v1/reminders", body, &out); err != nil {
 		return err
 	}
@@ -48,7 +48,7 @@ func cmdReminder(ctx *context, args []string) error {
 	if err != nil {
 		return err
 	}
-	p, err := parseFlags(rest, []string{"title", "desc", "due"}, []string{"org", "yes"})
+	p, err := parseFlags(rest, []string{"title", "desc", "due", "at"}, []string{"org", "yes", "all-day"})
 	if err != nil {
 		return err
 	}
@@ -63,13 +63,16 @@ func cmdReminder(ctx *context, args []string) error {
 	switch verb {
 	case "edit":
 		body := map[string]any{}
-		for flag, field := range map[string]string{"title": "title", "desc": "description", "due": "due"} {
+		for flag, field := range map[string]string{"title": "title", "desc": "description", "due": "due", "at": "time"} {
 			if v, ok := p.values[flag]; ok {
 				body[field] = v
 			}
 		}
+		if p.bools["all-day"] {
+			body["time"] = ""
+		}
 		if len(body) == 0 {
-			return errors.New("nothing to change; give --title, --desc or --due")
+			return errors.New("nothing to change; give --title, --desc, --due, --at or --all-day")
 		}
 		err = ctx.call("PATCH", path, body, nil)
 	case "done", "undo":

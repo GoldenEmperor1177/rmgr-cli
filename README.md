@@ -32,7 +32,7 @@ rmgr point done website 3
 rmgr task add website "Write the launch copy" --due 2027-01-20
 rmgr say website "Copy is in review"
 rmgr chat website --follow
-rmgr remind "Send the invoice" --due 2027-01-31
+rmgr remind "Send the invoice" --due 2027-01-31 --at 10:30
 rmgr note edit 4
 ```
 
