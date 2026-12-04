@@ -13,6 +13,7 @@ import (
 type project struct {
 	ID        int    `json:"id"`
 	Name      string `json:"name"`
+	Type      string `json:"type"`
 	Done      int    `json:"done"`
 	Points    int    `json:"points"`
 	Completed int    `json:"completed"`
@@ -59,9 +60,9 @@ func projectArg(ctx *context, p *parsed, usage string, extra int) (int, error) {
 }
 
 func printProjects(projects []project) {
-	t := newTable("ID", "PROJECT", "PROGRESS", "POINTS", "STATUS")
+	t := newTable("ID", "PROJECT", "TYPE", "PROGRESS", "POINTS", "STATUS")
 	for _, p := range projects {
-		t.row(p.ID, p.Name, bar(p.Done), fmt.Sprintf("%d/%d", p.Completed, p.Points), p.Status)
+		t.row(p.ID, p.Name, typeName(p.Type), bar(p.Done), fmt.Sprintf("%d/%d", p.Completed, p.Points), p.Status)
 	}
 	t.print()
 }
@@ -86,12 +87,35 @@ func cmdDashboard(ctx *context, args []string) error {
 }
 
 func cmdProjects(ctx *context, args []string) error {
-	if len(args) > 0 {
-		return errors.New("usage: rmgr projects")
-	}
-	var out struct{ Projects []project }
-	if done, err := ctx.get("/api/v1/projects", &out); done || err != nil {
+	p, err := parseFlags(args, []string{"type"}, nil)
+	if err != nil {
 		return err
+	}
+	if err := p.need(0, commands["projects"].usage); err != nil {
+		return err
+	}
+	kind := p.values["type"]
+	if kind != "" && kind != "client" && kind != "experimental" {
+		return errors.New("--type is client or experimental")
+	}
+	var out struct {
+		Projects []project `json:"projects"`
+	}
+	if err := ctx.call("GET", "/api/v1/projects", nil, &out); err != nil {
+		return err
+	}
+	if kind != "" {
+		kept := out.Projects[:0]
+		for _, pr := range out.Projects {
+			if pr.Type == kind {
+				kept = append(kept, pr)
+			}
+		}
+		out.Projects = kept
+	}
+	if ctx.json {
+		printJSON(out)
+		return nil
 	}
 	if len(out.Projects) == 0 {
 		fmt.Println("No projects yet.")
@@ -167,7 +191,7 @@ func printMembers(d *projectDetail) {
 }
 
 func cmdProject(ctx *context, args []string) error {
-	if len(args) > 0 && (args[0] == "new" || args[0] == "rename" || args[0] == "rm") {
+	if len(args) > 0 && (args[0] == "new" || args[0] == "rename" || args[0] == "rm" || args[0] == "type") {
 		return projectAction(ctx, args[0], args[1:])
 	}
 	d, done, err := loadProject(ctx, args, commands["project"].usage)
@@ -175,7 +199,7 @@ func cmdProject(ctx *context, args []string) error {
 		return err
 	}
 	p := d.Project
-	fmt.Printf("%s  (id %d)\n%s   %d of %d points   %s\n", p.Name, p.ID, bar(p.Done), p.Completed, p.Points, p.Status)
+	fmt.Printf("%s  (id %d, %s)\n%s   %d of %d points   %s\n", p.Name, p.ID, typeName(p.Type), bar(p.Done), p.Completed, p.Points, p.Status)
 	if d.YouManage {
 		fmt.Println("You manage this project.")
 	}
@@ -625,4 +649,11 @@ func cmdPeople(ctx *context, args []string) error {
 	}
 	t.print()
 	return nil
+}
+
+func typeName(t string) string {
+	if t == "experimental" {
+		return "Experimental"
+	}
+	return "Client"
 }

@@ -383,20 +383,32 @@ func cmdAdmin(ctx *context, args []string) error {
 
 // projectAction handles "project new|rename|rm"; anything else shows a project.
 func projectAction(ctx *context, verb string, args []string) error {
-	p, err := parseFlags(args, nil, []string{"yes"})
+	p, err := parseFlags(args, []string{"type"}, []string{"yes"})
 	if err != nil {
 		return err
 	}
 	switch verb {
 	case "new":
 		if len(p.args) != 1 {
-			return errors.New(`usage: rmgr project new "name"`)
+			return errors.New(`usage: rmgr project new "name" [--type client|experimental]`)
 		}
 		var out struct{ ID int }
-		if err := ctx.call("POST", "/api/v1/projects", map[string]string{"name": p.args[0]}, &out); err != nil {
+		if err := ctx.call("POST", "/api/v1/projects", map[string]string{"name": p.args[0], "type": firstNonEmpty(p.values["type"], "client")}, &out); err != nil {
 			return err
 		}
 		report(ctx, fmt.Sprintf("Created project %d.", out.ID), map[string]any{"id": out.ID})
+	case "type":
+		if len(p.args) != 2 || (p.args[1] != "client" && p.args[1] != "experimental") {
+			return errors.New("usage: rmgr project type P client|experimental")
+		}
+		id, err := resolveProject(ctx, p.args[0])
+		if err != nil {
+			return err
+		}
+		if err := ctx.call("PATCH", fmt.Sprintf("/api/v1/projects/%d", id), map[string]string{"type": p.args[1]}, nil); err != nil {
+			return err
+		}
+		report(ctx, "Marked as "+typeName(p.args[1])+".", nil)
 	case "rename":
 		if len(p.args) != 2 {
 			return errors.New(`usage: rmgr project rename P "name"`)
