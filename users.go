@@ -19,7 +19,7 @@ func cmdUser(ctx *context, args []string) error {
 	if err != nil {
 		return err
 	}
-	p, err := parseFlags(rest, []string{"name", "email"}, []string{"password", "yes"})
+	p, err := parseFlags(rest, []string{"name", "email", "role"}, []string{"password", "yes"})
 	if err != nil {
 		return err
 	}
@@ -30,16 +30,20 @@ func cmdUser(ctx *context, args []string) error {
 		if p.values["name"] == "" {
 			return errors.New(`give the person's name with --name "..."`)
 		}
+		role := firstNonEmpty(p.values["role"], "agent")
+		if role != "agent" && role != "subadmin" {
+			return errors.New("--role is agent or subadmin")
+		}
 		password, err := askPassword("Password for " + p.args[0])
 		if err != nil {
 			return err
 		}
 		var out struct{ ID int }
-		body := map[string]string{"email": p.args[0], "name": p.values["name"], "password": password}
+		body := map[string]string{"email": p.args[0], "name": p.values["name"], "password": password, "role": role}
 		if err := ctx.call("POST", "/api/v1/users", body, &out); err != nil {
 			return err
 		}
-		report(ctx, fmt.Sprintf("Created agent %d, %s.", out.ID, p.values["name"]), map[string]any{"id": out.ID})
+		report(ctx, fmt.Sprintf("Created %s %d, %s.", roleName(role), out.ID, p.values["name"]), map[string]any{"id": out.ID})
 		return nil
 	}
 	users, err := allUsers(ctx)
@@ -60,6 +64,12 @@ func cmdUser(ctx *context, args []string) error {
 		if v, ok := p.values["email"]; ok {
 			body["email"] = v
 		}
+		if v, ok := p.values["role"]; ok {
+			if v != "agent" && v != "subadmin" {
+				return errors.New("--role is agent or subadmin")
+			}
+			body["role"] = v
+		}
 		if p.bools["password"] {
 			password, err := askPassword("New password for " + who.Name)
 			if err != nil {
@@ -68,7 +78,7 @@ func cmdUser(ctx *context, args []string) error {
 			body["password"] = password
 		}
 		if len(body) == 0 {
-			return errors.New("nothing to change; give --name, --email or --password")
+			return errors.New("nothing to change; give --name, --email, --role or --password")
 		}
 		if err := ctx.call("PATCH", path, body, nil); err != nil {
 			return err

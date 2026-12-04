@@ -115,8 +115,11 @@ func openBrowser(url string) bool {
 }
 
 func roleName(role string) string {
-	if role == "admin" {
+	switch role {
+	case "admin":
 		return "platform admin"
+	case "subadmin":
+		return "sub-admin"
 	}
 	return role
 }
@@ -153,7 +156,7 @@ func cmdWhoami(ctx *context, args []string) error {
 		return err
 	}
 	role := roleName(me.User.Role)
-	if me.User.Role != "admin" && me.ProjectAdmin {
+	if me.User.Role == "agent" && me.ProjectAdmin {
 		role += ", project admin"
 	}
 	fmt.Printf("%s <%s>\nRole    %s\nServer  %s\n", me.User.Name, me.User.Email, role, ctx.server)

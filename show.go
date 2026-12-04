@@ -14,6 +14,7 @@ type project struct {
 	ID        int    `json:"id"`
 	Name      string `json:"name"`
 	Type      string `json:"type"`
+	Author    string `json:"author"`
 	Done      int    `json:"done"`
 	Points    int    `json:"points"`
 	Completed int    `json:"completed"`
@@ -200,6 +201,9 @@ func cmdProject(ctx *context, args []string) error {
 	}
 	p := d.Project
 	fmt.Printf("%s  (id %d, %s)\n%s   %d of %d points   %s\n", p.Name, p.ID, typeName(p.Type), bar(p.Done), p.Completed, p.Points, p.Status)
+	if p.Author != "" {
+		fmt.Println("Created by", p.Author)
+	}
 	if d.YouManage {
 		fmt.Println("You manage this project.")
 	}
@@ -524,9 +528,9 @@ func cmdReminders(ctx *context, args []string) error {
 	}
 	var out struct {
 		Reminders []struct {
-			ID                            int
-			Title, Description, Due, Time string
-			Done                          bool
+			ID                                    int
+			Title, Description, Due, Time, Author string
+			Done                                  bool
 		}
 	}
 	if done, err := ctx.get(path, &out); done || err != nil {
@@ -536,13 +540,21 @@ func cmdReminders(ctx *context, args []string) error {
 		fmt.Println("No reminders.")
 		return nil
 	}
-	t := newTable("ID", "", "DUE", "TIME", "TITLE", "NOTE")
+	headers := []string{"ID", "", "DUE", "TIME", "TITLE", "NOTE"}
+	if p.bools["org"] {
+		headers = append(headers, "BY")
+	}
+	t := newTable(headers...)
 	for _, r := range out.Reminders {
 		mark := "[ ]"
 		if r.Done {
 			mark = "[x]"
 		}
-		t.row(r.ID, mark, orDash(r.Due), orDash(r.Time), r.Title, r.Description)
+		cells := []any{r.ID, mark, orDash(r.Due), orDash(r.Time), r.Title, r.Description}
+		if p.bools["org"] {
+			cells = append(cells, r.Author)
+		}
+		t.row(cells...)
 	}
 	t.print()
 	return nil

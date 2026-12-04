@@ -48,7 +48,7 @@ func init() {
 		"admin":     {"admin set|unset P USER", cmdAdmin},
 		"remind":    {"remind \"title\" --due DATE [--at HH:MM] [--desc TEXT] [--org]", cmdRemind},
 		"reminder":  {"reminder edit ID [--title] [--desc] [--due] [--at HH:MM|--all-day] [--org] | reminder done|undo|rm ID [--org]", cmdReminder},
-		"user":      {"user add EMAIL --name \"...\" | user edit USER [--name] [--email] [--password] | user disable|enable|rm USER", cmdUser},
+		"user":      {"user add EMAIL --name \"...\" [--role subadmin] | user edit USER [--name] [--email] [--role agent|subadmin] [--password] | user disable|enable|rm USER", cmdUser},
 		"points":    {"points P", cmdPoints},
 		"members":   {"members P", cmdMembers},
 		"history":   {"history P [-n 100] [--before ID]", cmdHistory},
