@@ -397,6 +397,18 @@ func projectAction(ctx *context, verb string, args []string) error {
 			return err
 		}
 		report(ctx, fmt.Sprintf("Created project %d.", out.ID), map[string]any{"id": out.ID})
+	case "readonly":
+		if len(p.args) != 2 || (p.args[1] != "on" && p.args[1] != "off") {
+			return errors.New("usage: rmgr project readonly P on|off")
+		}
+		id, err := resolveProject(ctx, p.args[0])
+		if err != nil {
+			return err
+		}
+		if err := ctx.call("PATCH", fmt.Sprintf("/api/v1/projects/%d", id), map[string]bool{"readOnly": p.args[1] == "on"}, nil); err != nil {
+			return err
+		}
+		report(ctx, map[string]string{"on": "The project is now read-only.", "off": "The project can be changed again."}[p.args[1]], nil)
 	case "type":
 		if len(p.args) != 2 || (p.args[1] != "client" && p.args[1] != "experimental") {
 			return errors.New("usage: rmgr project type P client|experimental")

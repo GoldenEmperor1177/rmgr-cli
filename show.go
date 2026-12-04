@@ -15,6 +15,7 @@ type project struct {
 	Name      string `json:"name"`
 	Type      string `json:"type"`
 	Author    string `json:"author"`
+	ReadOnly  int    `json:"readOnly"`
 	Done      int    `json:"done"`
 	Points    int    `json:"points"`
 	Completed int    `json:"completed"`
@@ -192,7 +193,7 @@ func printMembers(d *projectDetail) {
 }
 
 func cmdProject(ctx *context, args []string) error {
-	if len(args) > 0 && (args[0] == "new" || args[0] == "rename" || args[0] == "rm" || args[0] == "type") {
+	if len(args) > 0 && (args[0] == "new" || args[0] == "rename" || args[0] == "rm" || args[0] == "type" || args[0] == "readonly") {
 		return projectAction(ctx, args[0], args[1:])
 	}
 	d, done, err := loadProject(ctx, args, commands["project"].usage)
@@ -203,6 +204,9 @@ func cmdProject(ctx *context, args []string) error {
 	fmt.Printf("%s  (id %d, %s)\n%s   %d of %d points   %s\n", p.Name, p.ID, typeName(p.Type), bar(p.Done), p.Completed, p.Points, p.Status)
 	if p.Author != "" {
 		fmt.Println("Created by", p.Author)
+	}
+	if p.ReadOnly != 0 {
+		fmt.Println("Read-only: nobody can change this project until the platform admin switches it off.")
 	}
 	if d.YouManage {
 		fmt.Println("You manage this project.")
