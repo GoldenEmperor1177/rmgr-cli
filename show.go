@@ -530,7 +530,8 @@ func cmdReminders(ctx *context, args []string) error {
 		Reminders []struct {
 			ID                                    int
 			Title, Description, Due, Time, Author string
-			Done                                  bool
+			Recipients                            string
+			Done, ForEveryone                     bool
 		}
 	}
 	if done, err := ctx.get(path, &out); done || err != nil {
@@ -542,7 +543,7 @@ func cmdReminders(ctx *context, args []string) error {
 	}
 	headers := []string{"ID", "", "DUE", "TIME", "TITLE", "NOTE"}
 	if p.bools["org"] {
-		headers = append(headers, "BY")
+		headers = append(headers, "BY", "TO")
 	}
 	t := newTable(headers...)
 	for _, r := range out.Reminders {
@@ -552,7 +553,11 @@ func cmdReminders(ctx *context, args []string) error {
 		}
 		cells := []any{r.ID, mark, orDash(r.Due), orDash(r.Time), r.Title, r.Description}
 		if p.bools["org"] {
-			cells = append(cells, r.Author)
+			to := "everyone"
+			if !r.ForEveryone {
+				to = r.Recipients
+			}
+			cells = append(cells, r.Author, to)
 		}
 		t.row(cells...)
 	}

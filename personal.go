@@ -19,8 +19,28 @@ func scopeQuery(p *parsed) string {
 	return ""
 }
 
+// audience turns --to into what the server expects: "everyone", or ids such as "4,9".
+func audience(ctx *context, to string) (string, error) {
+	if to == "" || strings.EqualFold(to, "everyone") {
+		return "everyone", nil
+	}
+	var out struct{ People []person }
+	if err := ctx.call("GET", "/api/v1/people?audience=1", nil, &out); err != nil {
+		return "", err
+	}
+	var ids []string
+	for _, ref := range strings.Split(to, ",") {
+		who, err := resolvePerson(out.People, strings.TrimSpace(ref), "active")
+		if err != nil {
+			return "", err
+		}
+		ids = append(ids, strconv.Itoa(who.ID))
+	}
+	return strings.Join(ids, ","), nil
+}
+
 func cmdRemind(ctx *context, args []string) error {
-	p, err := parseFlags(args, []string{"desc", "due", "at"}, []string{"org"})
+	p, err := parseFlags(args, []string{"desc", "due", "at", "to"}, []string{"org"})
 	if err != nil {
 		return err
 	}
@@ -35,7 +55,14 @@ func cmdRemind(ctx *context, args []string) error {
 		scope = "org"
 	}
 	var out struct{ ID int }
-	body := map[string]string{"title": p.args[0], "description": p.values["desc"], "due": p.values["due"], "time": p.values["at"], "scope": scope}
+	if p.values["to"] != "" && scope != "org" {
+		return errors.New("--to is for organization reminders; add --org")
+	}
+	to, err := audience(ctx, p.values["to"])
+	if err != nil {
+		return err
+	}
+	body := map[string]string{"title": p.args[0], "description": p.values["desc"], "due": p.values["due"], "time": p.values["at"], "scope": scope, "to": to}
 	if err := ctx.call("POST", "/api/v1/reminders", body, &out); err != nil {
 		return err
 	}
@@ -48,7 +75,7 @@ func cmdReminder(ctx *context, args []string) error {
 	if err != nil {
 		return err
 	}
-	p, err := parseFlags(rest, []string{"title", "desc", "due", "at"}, []string{"org", "yes", "all-day"})
+	p, err := parseFlags(rest, []string{"title", "desc", "due", "at", "to"}, []string{"org", "yes", "all-day"})
 	if err != nil {
 		return err
 	}
@@ -71,8 +98,18 @@ func cmdReminder(ctx *context, args []string) error {
 		if p.bools["all-day"] {
 			body["time"] = ""
 		}
+		if v, ok := p.values["to"]; ok {
+			if !p.bools["org"] {
+				return errors.New("--to is for organization reminders; add --org")
+			}
+			to, err := audience(ctx, v)
+			if err != nil {
+				return err
+			}
+			body["to"] = to
+		}
 		if len(body) == 0 {
-			return errors.New("nothing to change; give --title, --desc, --due, --at or --all-day")
+			return errors.New("nothing to change; give --title, --desc, --due, --at, --all-day or --to")
 		}
 		err = ctx.call("PATCH", path, body, nil)
 	case "done", "undo":
