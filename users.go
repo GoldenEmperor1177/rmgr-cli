@@ -15,7 +15,7 @@ func allUsers(ctx *context) ([]person, error) {
 
 func cmdUser(ctx *context, args []string) error {
 	usage := commands["user"].usage
-	verb, rest, err := subcommand(args, usage, "add", "edit", "disable", "enable", "rm")
+	verb, rest, err := subcommand(args, usage, "add", "edit", "sales", "disable", "enable", "rm")
 	if err != nil {
 		return err
 	}
@@ -23,7 +23,7 @@ func cmdUser(ctx *context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if len(p.args) != 1 {
+	if len(p.args) != 1 && !(verb == "sales" && len(p.args) == 2) {
 		return fmt.Errorf("usage: rmgr %s", usage)
 	}
 	if verb == "add" {
@@ -56,6 +56,15 @@ func cmdUser(ctx *context, args []string) error {
 	}
 	path := fmt.Sprintf("/api/v1/users/%d", who.ID)
 	switch verb {
+	case "sales":
+		if len(p.args) != 2 || (p.args[1] != "on" && p.args[1] != "off") {
+			return errors.New("usage: rmgr user sales USER on|off")
+		}
+		if err := ctx.call("PATCH", path, map[string]any{"sales": p.args[1] == "on"}, nil); err != nil {
+			return err
+		}
+		report(ctx, fmt.Sprintf("%s is %s the Sales team.", who.Name, map[bool]string{true: "now on", false: "no longer on"}[p.args[1] == "on"]), nil)
+		return nil
 	case "edit":
 		body := map[string]any{}
 		if v, ok := p.values["name"]; ok {

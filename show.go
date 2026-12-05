@@ -127,19 +127,30 @@ func cmdProjects(ctx *context, args []string) error {
 	return nil
 }
 
+type pointRow struct {
+	Position  int     `json:"position"`
+	ID        int     `json:"id"`
+	Title     string  `json:"title"`
+	Percent   float64 `json:"percent"`
+	DueLabel  string  `json:"dueLabel"`
+	By        string  `json:"by"`
+	At        string  `json:"at"`
+	Subpoints []struct {
+		ID         int    `json:"id"`
+		Title      string `json:"title"`
+		AssigneeID int    `json:"assigneeId"`
+		Assignee   string `json:"assignee"`
+		Done       bool   `json:"done"`
+		By         string `json:"by"`
+		At         string `json:"at"`
+	} `json:"subpoints"`
+}
+
 type projectDetail struct {
 	Project   project
 	YouManage bool `json:"youManage"`
-	Points    []struct {
-		Position int     `json:"position"`
-		ID       int     `json:"id"`
-		Title    string  `json:"title"`
-		Percent  float64 `json:"percent"`
-		DueLabel string  `json:"dueLabel"`
-		By       string  `json:"by"`
-		At       string  `json:"at"`
-	}
-	Members []struct {
+	Points    []pointRow
+	Members   []struct {
 		ID           int    `json:"id"`
 		Name         string `json:"name"`
 		ProjectAdmin bool   `json:"projectAdmin"`
@@ -160,18 +171,42 @@ func loadProject(ctx *context, args []string, usage string) (*projectDetail, boo
 	return &out, done, err
 }
 
-func printPoints(d *projectDetail) {
-	if len(d.Points) == 0 {
+func printPoints(d *projectDetail) { printPointRows(d.Points) }
+
+// Sub-points follow their point, indented, with the id that "rmgr sub" takes.
+func printPointRows(points []pointRow) {
+	if len(points) == 0 {
 		fmt.Println("No points yet.")
 		return
 	}
 	t := newTable("#", "ID", "", "POINT", "SHARE", "DUE", "DONE BY")
-	for _, pt := range d.Points {
+	for _, pt := range points {
 		mark, by := "[ ]", "-"
 		if pt.At != "" {
 			mark, by = "[x]", fmt.Sprintf("%s, %s", pt.By, pt.At)
 		}
-		t.row(pt.Position, pt.ID, mark, pt.Title, fmt.Sprintf("%.1f%%", pt.Percent), orDash(pt.DueLabel), by)
+		title := pt.Title
+		if n := len(pt.Subpoints); n > 0 {
+			done := 0
+			for _, s := range pt.Subpoints {
+				if s.Done {
+					done++
+				}
+			}
+			title = fmt.Sprintf("%s (%d/%d)", title, done, n)
+		}
+		t.row(pt.Position, pt.ID, mark, title, fmt.Sprintf("%.1f%%", pt.Percent), orDash(pt.DueLabel), by)
+		for _, s := range pt.Subpoints {
+			mark, by := "[ ]", "-"
+			if s.Done {
+				mark, by = "[x]", fmt.Sprintf("%s, %s", s.By, s.At)
+			}
+			who := "anyone"
+			if s.Assignee != "" {
+				who = s.Assignee
+			}
+			t.row("", fmt.Sprintf("  s%d", s.ID), mark, fmt.Sprintf("  %s (for %s)", s.Title, who), "", "", by)
+		}
 	}
 	t.print()
 }
@@ -215,15 +250,6 @@ func cmdProject(ctx *context, args []string) error {
 	printPoints(d)
 	fmt.Println("\nMembers")
 	printMembers(d)
-	return nil
-}
-
-func cmdPoints(ctx *context, args []string) error {
-	d, done, err := loadProject(ctx, args, commands["points"].usage)
-	if done || err != nil {
-		return err
-	}
-	printPoints(d)
 	return nil
 }
 
@@ -625,19 +651,23 @@ func cmdUsers(ctx *context, args []string) error {
 		Users []struct {
 			ID                int
 			Name, Email, Role string
-			Active            bool
+			Active, Sales     bool
 		}
 	}
 	if done, err := ctx.get("/api/v1/users", &out); done || err != nil {
 		return err
 	}
-	t := newTable("ID", "NAME", "EMAIL", "ROLE", "STATUS")
+	t := newTable("ID", "NAME", "EMAIL", "ROLE", "SALES", "STATUS")
 	for _, u := range out.Users {
 		status := "active"
 		if !u.Active {
 			status = "deactivated"
 		}
-		t.row(u.ID, u.Name, orDash(u.Email), roleName(u.Role), status)
+		sales := "-"
+		if u.Role == "admin" || u.Sales {
+			sales = "yes"
+		}
+		t.row(u.ID, u.Name, orDash(u.Email), roleName(u.Role), sales, status)
 	}
 	t.print()
 	return nil

@@ -25,14 +25,15 @@ type pointRef struct {
 }
 
 // resolvePoint accepts a point's number in the list (the # column) or a unique part of its title.
-func resolvePoint(ctx *context, projectID int, ref string) (pointRef, int, error) {
-	var d projectDetail
-	if err := ctx.call("GET", fmt.Sprintf("/api/v1/projects/%d", projectID), nil, &d); err != nil {
+// base is the project's or the lead's API path; list is the command that shows the numbers.
+func resolvePoint(ctx *context, base, list, ref string) (pointRef, int, error) {
+	var d struct{ Points []pointRow }
+	if err := ctx.call("GET", base, nil, &d); err != nil {
 		return pointRef{}, 0, err
 	}
 	if n, err := strconv.Atoi(ref); err == nil {
 		if n < 1 || n > len(d.Points) {
-			return pointRef{}, 0, &apiError{status: 404, code: "not_found", message: fmt.Sprintf("there is no point %d; the project has %d", n, len(d.Points))}
+			return pointRef{}, 0, &apiError{status: 404, code: "not_found", message: fmt.Sprintf("there is no point %d; there are %d", n, len(d.Points))}
 		}
 		pt := d.Points[n-1]
 		return pointRef{pt.ID, pt.Position, pt.Title}, len(d.Points), nil
@@ -49,7 +50,7 @@ func resolvePoint(ctx *context, projectID int, ref string) (pointRef, int, error
 	case 1:
 		return found[0], len(d.Points), nil
 	}
-	return pointRef{}, 0, fmt.Errorf("%q matches several points; use its number from: rmgr points %d", ref, projectID)
+	return pointRef{}, 0, fmt.Errorf("%q matches several points; use its number from: rmgr %s", ref, list)
 }
 
 type person struct {
@@ -120,18 +121,23 @@ func cmdPoint(ctx *context, args []string) error {
 	if err != nil {
 		return err
 	}
+	return pointCommand(ctx, fmt.Sprintf("/api/v1/projects/%d", projectID), fmt.Sprintf("points %d", projectID), verb, p)
+}
+
+// pointCommand runs a point verb on a project's or a lead's points; p.args is [owner, POINT or "name"].
+func pointCommand(ctx *context, base, list, verb string, p *parsed) error {
 	if verb == "add" {
 		share, err := strconv.ParseFloat(strings.TrimSuffix(p.values["share"], "%"), 64)
 		if err != nil {
 			return errors.New("give the point's share, for example --share 25")
 		}
 		body := map[string]any{"title": p.args[1], "percent": share, "due": p.values["due"]}
-		if err := ctx.call("POST", fmt.Sprintf("/api/v1/projects/%d/points", projectID), body, nil); err != nil {
+		if err := ctx.call("POST", base+"/points", body, nil); err != nil {
 			return err
 		}
 		// A new point is sized against the work already there, then everything rescales to 100%.
-		var d projectDetail
-		if err := ctx.call("GET", fmt.Sprintf("/api/v1/projects/%d", projectID), nil, &d); err == nil && len(d.Points) > 0 {
+		var d struct{ Points []pointRow }
+		if err := ctx.call("GET", base, nil, &d); err == nil && len(d.Points) > 0 {
 			last := d.Points[len(d.Points)-1]
 			report(ctx, fmt.Sprintf("Added %q, sized at %g%% of the existing work. Its share is now %.1f%%.", last.Title, share, last.Percent), map[string]any{"id": last.ID, "share": last.Percent})
 			return nil
@@ -139,11 +145,11 @@ func cmdPoint(ctx *context, args []string) error {
 		report(ctx, fmt.Sprintf("Added %q.", p.args[1]), nil)
 		return nil
 	}
-	pt, count, err := resolvePoint(ctx, projectID, p.args[1])
+	pt, count, err := resolvePoint(ctx, base, list, p.args[1])
 	if err != nil {
 		return err
 	}
-	path := fmt.Sprintf("/api/v1/projects/%d/points/%d", projectID, pt.id)
+	path := fmt.Sprintf("%s/points/%d", base, pt.id)
 	switch verb {
 	case "done", "undo":
 		err = ctx.call("PATCH", path, map[string]any{"done": verb == "done"}, nil)

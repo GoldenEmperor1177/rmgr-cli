@@ -75,7 +75,7 @@ func cmdTodo(ctx *context, args []string) error {
 	if err != nil {
 		return err
 	}
-	p, err := parseFlags(rest, []string{"title", "notes", "due", "at", "for"}, []string{"org", "yes", "no-date"})
+	p, err := parseFlags(rest, []string{"title", "notes", "due", "at", "for", "brm"}, []string{"org", "yes", "no-date"})
 	if err != nil {
 		return err
 	}
@@ -94,6 +94,16 @@ func cmdTodo(ctx *context, args []string) error {
 		if v, ok := p.values[flag]; ok {
 			body[field] = v
 		}
+	}
+	if v, ok := p.values["brm"]; ok {
+		if verb != "add" {
+			return errors.New("--brm is for adding a to-do from a BRM connection")
+		}
+		id, err := positiveID(v)
+		if err != nil {
+			return err
+		}
+		body["brmNode"] = id
 	}
 	if v, ok := p.values["for"]; ok {
 		id, err := assigneeID(ctx, v)

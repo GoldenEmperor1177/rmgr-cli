@@ -34,12 +34,27 @@ rmgr say website "Copy is in review"
 rmgr chat website --follow
 rmgr remind "Send the invoice" --due 2027-01-31 --at 10:30
 rmgr note edit 4
+rmgr sub add website 2 "Write the header" --for priya
+rmgr lead new "Priya Rao" --company Acme --req "A booking site" --next "Discovery call" --next-date 2027-01-12
+rmgr lead log acme "Sent the intro email" --via email
+rmgr brm show 3
 ```
 
 `rmgr help` lists every command; the Docs page in Resource Manager shows the ones your account can use. Your permissions are the same as in the web app: agents work on their own projects, project managers manage their projects, and the platform admin manages users and projects.
 
 - A project can be named by its id or a unique part of its name.
-- A point by its number in `rmgr points P` or part of its title.
+- A point by its number in `rmgr points P` or part of its title; a sub-point by its id, shown as `s12`.
+
+Checking points everywhere you can see:
+
+```
+rmgr points --overdue                 # open points past their date
+rmgr points --week --for me           # due in the next 7 days, with a sub-point for you
+rmgr points --for "Darsh" --projects  # what someone has on projects
+rmgr points --unassigned --leads      # lead points with a sub-point anyone can take
+rmgr points summary                   # counts per project, lead and person
+```
+- A lead or a BRM ticket by its id or part of its name. Sales is for the Sales team; BRM is the platform admin's.
 - A person by id, email or part of their name.
 - Anything that deletes asks first; `--yes` skips the question.
 - Passwords are only ever typed at a hidden prompt, never given as arguments.
