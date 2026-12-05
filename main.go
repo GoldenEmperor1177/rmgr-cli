@@ -59,6 +59,9 @@ func init() {
 		"reminders": {"reminders [--org]", cmdReminders},
 		"todos":     {"todos [--org]", cmdTodos},
 		"todo":      {"todo add \"title\" [--due DATE] [--at HH:MM] [--notes TEXT] [--org --for USER|me] | todo edit ID [--title] [--notes] [--due] [--at] [--no-date] [--org [--for USER]] | todo done|undo|rm ID [--org]", cmdTodo},
+		"gh":        {"gh [METHOD] PATH [-f key=value]... [--input FILE|-]", cmdGh},
+		"repos":     {"repos P", cmdRepos},
+		"repo":      {"repo link|unlink P owner/name", cmdRepo},
 		"notes":     {"notes", cmdNotes},
 		"note":      {"note ID | note new [\"title\"] | note edit ID [--from FILE|-] | note rename ID \"title\" | note move ID --to N | note rm ID", cmdNote},
 		"users":     {"users", cmdUsers},
@@ -66,7 +69,7 @@ func init() {
 	}
 }
 
-var order = []string{"login", "logout", "whoami", "sessions", "update", "version", "dashboard", "projects", "project", "points", "point", "members", "member", "manager", "history", "board", "task", "goal", "notice", "chat", "say", "calendar", "reminders", "remind", "reminder", "todos", "todo", "notes", "note", "people", "users", "user"}
+var order = []string{"login", "logout", "whoami", "sessions", "update", "version", "dashboard", "projects", "project", "points", "point", "members", "member", "manager", "history", "board", "task", "goal", "notice", "chat", "say", "calendar", "reminders", "remind", "reminder", "todos", "todo", "notes", "note", "people", "users", "user", "repos", "repo", "gh"}
 
 func usage() {
 	fmt.Print("rmgr: the Resource Manager command line\n\nUsage: rmgr COMMAND [arguments] [--json]\n\n")
@@ -77,6 +80,7 @@ func usage() {
 P is a project id or a unique part of its name. POINT is its number in "rmgr points P" or part of its title.
 USER is an id, an email or a unique part of a name. Dates are YYYY-MM-DD.
 Deleting asks first; --yes skips the question. Passwords are only ever typed at a hidden prompt.
+gh, repos and repo use the platform admin's GitHub account connected in Resource Manager.
 --json prints exact JSON. Exit codes: 0 ok, 1 error, 2 not signed in, 3 not allowed, 4 not found.
 RMGR_SERVER and RMGR_TOKEN override the saved server and sign-in.`)
 }
