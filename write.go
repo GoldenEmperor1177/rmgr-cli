@@ -427,6 +427,23 @@ func projectAction(ctx *context, verb string, args []string) error {
 			return err
 		}
 		report(ctx, "Marked as "+typeName(p.args[1])+".", nil)
+	case "status":
+		stages := map[string]string{"auto": "back to automatic, following the points", "paused": "Paused", "parked": "Parked", "completed": "Completed"}
+		if len(p.args) != 2 || stages[p.args[1]] == "" {
+			return errors.New("usage: rmgr project status P auto|paused|parked|completed")
+		}
+		id, err := resolveProject(ctx, p.args[0])
+		if err != nil {
+			return err
+		}
+		if err := ctx.call("PATCH", fmt.Sprintf("/api/v1/projects/%d", id), map[string]string{"status": p.args[1]}, nil); err != nil {
+			return err
+		}
+		if p.args[1] == "auto" {
+			report(ctx, "Status set back to automatic, following the points.", nil)
+		} else {
+			report(ctx, "Marked "+stages[p.args[1]]+".", nil)
+		}
 	case "rename":
 		if len(p.args) != 2 {
 			return errors.New(`usage: rmgr project rename P "name"`)

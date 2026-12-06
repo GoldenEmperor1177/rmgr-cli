@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Set at build time with -ldflags "-X main.version=v1.2.3".
+// Set at build time with -ldflags "-X main.version=v0.0.16".
 var version = "dev"
 
 // Exit codes, documented for scripts and AI agents.
@@ -38,7 +38,7 @@ func init() {
 		"version":   {"version", cmdVersion},
 		"dashboard": {"dashboard", cmdDashboard},
 		"projects":  {"projects [--type client|experimental]", cmdProjects},
-		"project":   {"project P | project new \"name\" [--type client|experimental] | project rename P \"name\" | project type P client|experimental | project readonly P on|off | project rm P", cmdProject},
+		"project":   {"project P | project new \"name\" [--type client|experimental] | project rename P \"name\" | project type P client|experimental | project status P auto|paused|parked|completed | project readonly P on|off | project rm P", cmdProject},
 		"point":     {"point done|undo|rm P POINT | point add P \"name\" --share N [--due DATE] | point edit P POINT [--name] [--share] [--due|--no-due] | point move P POINT --to N", cmdPoint},
 		"task":      {"task add P \"text\" [--due DATE] | task done|undo|rm P ID", cmdTask},
 		"goal":      {"goal add P \"text\" [--due DATE] | goal done|undo P ID", cmdGoal},

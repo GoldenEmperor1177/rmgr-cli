@@ -228,7 +228,7 @@ func printMembers(d *projectDetail) {
 }
 
 func cmdProject(ctx *context, args []string) error {
-	if len(args) > 0 && (args[0] == "new" || args[0] == "rename" || args[0] == "rm" || args[0] == "type" || args[0] == "readonly") {
+	if len(args) > 0 && (args[0] == "new" || args[0] == "rename" || args[0] == "rm" || args[0] == "type" || args[0] == "status" || args[0] == "readonly") {
 		return projectAction(ctx, args[0], args[1:])
 	}
 	d, done, err := loadProject(ctx, args, commands["project"].usage)
