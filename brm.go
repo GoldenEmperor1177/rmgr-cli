@@ -30,6 +30,7 @@ type ticket struct {
 type connection struct {
 	ID          int    `json:"id"`
 	ParentID    int    `json:"parentId"`
+	ViaID       int    `json:"viaId"`
 	MergeID     int    `json:"mergeId"`
 	Lane        string `json:"lane"`
 	Label       string `json:"label"`
@@ -51,6 +52,23 @@ type connection struct {
 		Done     bool   `json:"done"`
 		Assignee string `json:"assignee"`
 	} `json:"todos"`
+	LinksOut []struct {
+		ID       int    `json:"id"`
+		TicketID int    `json:"ticketId"`
+		Ticket   string `json:"ticket"`
+	} `json:"linksOut"`
+}
+
+// linkIn is a connection on another record that opens on this one, like a via; a line here can start from it.
+type linkIn struct {
+	ID             int    `json:"id"`
+	SourceTicketID int    `json:"sourceTicketId"`
+	SourceTicket   string `json:"sourceTicket"`
+	Label          string `json:"label"`
+	Channel        string `json:"channel"`
+	Contact        string `json:"contact"`
+	Outcome        string `json:"outcome"`
+	Note           string `json:"note"`
 }
 
 var channels = []string{"call", "whatsapp", "email", "meeting", "linkedin", "in_person", "referral", "other"}
@@ -83,11 +101,11 @@ func cmdBrm(ctx *context, args []string) error {
 	if len(args) == 0 || (len(args) == 1 && args[0] == "--json") {
 		return listTickets(ctx)
 	}
-	verb, rest, err := subcommand(args, usage, "show", "new", "edit", "rm", "log", "conn", "handoff")
+	verb, rest, err := subcommand(args, usage, "show", "new", "edit", "rm", "log", "conn", "handoff", "link", "unlink")
 	if err != nil {
 		return err
 	}
-	p, err := parseFlags(rest, []string{"name", "kind", "status", "summary", "via", "on", "at", "with", "as", "outcome", "remarks", "after", "line", "merge", "type"}, []string{"yes", "no-merge"})
+	p, err := parseFlags(rest, []string{"name", "kind", "status", "summary", "via", "on", "at", "with", "as", "outcome", "remarks", "after", "from-link", "line", "merge", "type", "to", "note"}, []string{"yes", "no-merge"})
 	if err != nil {
 		return err
 	}
@@ -146,6 +164,26 @@ func cmdBrm(ctx *context, args []string) error {
 		if err != nil {
 			return err
 		}
+		// Past the first connection, every connection follows one. Without --after or --from-link, it follows the
+		// newest on its --line, or the newest of all.
+		if _, after := body["parentId"]; !after {
+			if _, via := body["viaId"]; !via {
+				var d struct{ Connections []connection }
+				if err := ctx.call("GET", path, nil, &d); err != nil {
+					return err
+				}
+				if len(d.Connections) > 0 {
+					follow := d.Connections[0]
+					for _, c := range d.Connections {
+						if c.Lane == p.values["line"] {
+							follow = c
+							break
+						}
+					}
+					body["parentId"] = follow.ID
+				}
+			}
+		}
 		var out struct{ ID int }
 		if err := ctx.call("POST", path+"/connections", body, &out); err != nil {
 			return err
@@ -175,12 +213,48 @@ func cmdBrm(ctx *context, args []string) error {
 			return err
 		}
 		if len(body) == 0 {
-			return errors.New("nothing to change; give --via, --on, --at, --with, --as, --outcome, --remarks, --line, --merge or --no-merge")
+			return errors.New("nothing to change; give --via, --on, --at, --with, --as, --outcome, --remarks, --line, --after, --from-link, --merge or --no-merge")
 		}
 		if err := ctx.call("PATCH", cpath, body, nil); err != nil {
 			return err
 		}
 		report(ctx, fmt.Sprintf("Updated connection %d.", conn), nil)
+	case "link":
+		if len(p.args) != 2 || p.values["to"] == "" {
+			return errors.New(`usage: rmgr brm link T CONNECTION --to T2[,T3] [--note "why"]`)
+		}
+		conn, err := positiveID(p.args[1])
+		if err != nil {
+			return err
+		}
+		var to []int
+		for _, ref := range strings.Split(p.values["to"], ",") {
+			t, err := resolveTicket(ctx, strings.TrimSpace(ref))
+			if err != nil {
+				return err
+			}
+			to = append(to, t)
+		}
+		var out struct{ Linked int }
+		if err := ctx.call("POST", fmt.Sprintf("%s/connections/%d/links", path, conn), map[string]any{"to": to, "note": p.values["note"]}, &out); err != nil {
+			return err
+		}
+		report(ctx, fmt.Sprintf("Linked connection %d to %d record(s). There, a line can start from it: rmgr brm log T2 --from-link LINK ...", conn, out.Linked), map[string]any{"linked": out.Linked})
+	case "unlink":
+		if len(p.args) != 2 {
+			return errors.New("usage: rmgr brm unlink T LINK")
+		}
+		link, err := positiveID(p.args[1])
+		if err != nil {
+			return err
+		}
+		if err := confirm(p, fmt.Sprintf("Remove link %d? Lines that started from it stay, unattached.", link)); err != nil {
+			return err
+		}
+		if err := ctx.call("DELETE", fmt.Sprintf("%s/links/%d", path, link), nil, nil); err != nil {
+			return err
+		}
+		report(ctx, fmt.Sprintf("Removed link %d.", link), nil)
 	case "handoff":
 		if len(p.args) != 3 {
 			return errors.New(`usage: rmgr brm handoff T CONNECTION "project name" --type client|experimental`)
@@ -224,7 +298,10 @@ func connectionBody(p *parsed, adding bool) (map[string]any, error) {
 			body[field] = v
 		}
 	}
-	for flag, field := range map[string]string{"after": "parentId", "merge": "mergeId"} {
+	if p.values["after"] != "" && p.values["from-link"] != "" {
+		return nil, errors.New("give --after or --from-link, not both")
+	}
+	for flag, field := range map[string]string{"after": "parentId", "from-link": "viaId", "merge": "mergeId"} {
 		if v, ok := p.values[flag]; ok {
 			id, err := positiveID(v)
 			if err != nil {
@@ -266,6 +343,7 @@ func showTicket(ctx *context, id int) error {
 	var d struct {
 		Ticket      ticket
 		Lines       []string
+		LinksIn     []linkIn `json:"linksIn"`
 		Connections []connection
 	}
 	if done, err := ctx.get(fmt.Sprintf("/api/v1/brm/%d", id), &d); done || err != nil {
@@ -276,11 +354,31 @@ func showTicket(ctx *context, id int) error {
 		fmt.Println(clean(d.Ticket.Summary))
 	}
 	fmt.Println()
-	if len(d.Connections) == 0 {
+	if len(d.Connections) == 0 && len(d.LinksIn) == 0 {
 		fmt.Printf("No connections yet. Log one with: rmgr brm log %d --via call --with NAME\n", id)
 		return nil
 	}
-	fmt.Println(graph(d.Lines, d.Connections))
+	if len(d.LinksIn) > 0 {
+		fmt.Println("Links from other records (start a line with --from-link LINK):")
+		for _, l := range d.LinksIn {
+			what := l.Channel
+			if l.Contact != "" {
+				what += " with " + l.Contact
+			}
+			text := fmt.Sprintf("  link %d  from %s (ticket %d), %s  %s", l.ID, l.SourceTicket, l.SourceTicketID, l.Label, what)
+			if l.Outcome != "" {
+				text += ": " + l.Outcome
+			}
+			if l.Note != "" {
+				text += "  [" + l.Note + "]"
+			}
+			fmt.Println(oneLine(text))
+		}
+		fmt.Println()
+	}
+	if len(d.Connections) > 0 {
+		fmt.Println(graph(d.Lines, d.Connections))
+	}
 	return nil
 }
 
@@ -300,10 +398,15 @@ func graph(lines []string, conns []connection) string {
 	for i := range lines {
 		top[i], bottom[i] = len(conns), -1
 	}
+	// A line runs from its newest connection down to its oldest, and on to where it forked off another line.
+	first := map[string]int{}
+	for i, c := range conns {
+		first[c.Lane] = i
+	}
 	for i, c := range conns {
 		l := col[c.Lane]
 		top[l], bottom[l] = min(top[l], i), max(bottom[l], i)
-		if r, ok := row[c.ParentID]; ok && c.ParentID > 0 {
+		if r, ok := row[c.ParentID]; ok && c.ParentID > 0 && first[c.Lane] == i {
 			bottom[l] = max(bottom[l], r)
 		}
 		if r, ok := row[c.MergeID]; ok && c.MergeID > 0 {
@@ -339,8 +442,14 @@ func graph(lines []string, conns []connection) string {
 			text += ": " + c.Outcome
 		}
 		var tags []string
-		if p, ok := row[c.ParentID]; ok && c.ParentID > 0 && conns[p].Lane != c.Lane {
+		if p, ok := row[c.ParentID]; ok && c.ParentID > 0 && conns[p].Lane != c.Lane && first[c.Lane] == i {
 			tags = append(tags, fmt.Sprintf("branched from %d", c.ParentID))
+		}
+		if c.ViaID > 0 {
+			tags = append(tags, fmt.Sprintf("from link %d", c.ViaID))
+		}
+		for _, l := range c.LinksOut {
+			tags = append(tags, fmt.Sprintf("linked to %s (link %d)", l.Ticket, l.ID))
 		}
 		if c.MergeID > 0 {
 			tags = append(tags, fmt.Sprintf("merges %d", c.MergeID))

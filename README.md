@@ -38,6 +38,9 @@ rmgr sub add website 2 "Write the header" --for priya
 rmgr lead new "Priya Rao" --company Acme --req "A booking site" --next "Discovery call" --next-date 2027-01-12
 rmgr lead log acme "Sent the intro email" --via email
 rmgr brm show 3
+rmgr brm log 3 --via whatsapp --with Roman --outcome "Agreed to review"   # follows the newest connection
+rmgr brm link 3 41 --to "Anna" --note "same organization"                  # a via to another record
+rmgr brm log 5 --via email --with Anna --from-link 7 --line "Introduction"  # a line from that link
 ```
 
 `rmgr help` lists every command; the Docs page in Resource Manager shows the ones your account can use. Your permissions are the same as in the web app: agents work on their own projects, project managers manage their projects, and the platform admin manages users and projects.
